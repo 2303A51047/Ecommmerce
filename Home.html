@@ -1,0 +1,255 @@
+<!-- FILE: home.html -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Shop — Home</title>
+  <style>
+    :root{--accent:#0b72ff;--muted:#666}
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial; margin:0; color:#111}
+    header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #eee}
+    .brand{font-weight:700}
+    nav a{margin-left:12px;text-decoration:none;color:var(--muted)}
+    .container{max-width:1100px;margin:28px auto;padding:0 16px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+    .card{border:1px solid #eee;border-radius:10px;padding:12px}
+    .card img{width:100%;height:150px;object-fit:cover;border-radius:8px}
+    .card h3{margin:10px 0 6px;font-size:16px}
+    .card .price{font-weight:700;color:var(--accent)}
+    button{background:var(--accent);color:#fff;border:none;padding:8px 12px;border-radius:8px;cursor:pointer}
+    footer{padding:18px;text-align:center;color:#666}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">MiniShop</div>
+    <nav>
+      <a href="home.html">Home</a>
+      <a href="cart.html">Cart (<span id="cart-count">0</span>)</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <h1>Featured products</h1>
+
+    <div class="grid" id="products"></div>
+  </main>
+
+  <footer>© MiniShop 2025</footer>
+
+  <script>
+    // sample products
+    const PRODUCTS = [
+      {id: 'p1', title: 'Wireless Headphones', price: 1299, img: 'https://picsum.photos/seed/p1/600/400'},
+      {id: 'p2', title: 'Smart Watch', price: 2199, img: 'https://picsum.photos/seed/p2/600/400'},
+      {id: 'p3', title: 'Bluetooth Speaker', price: 899, img: 'https://picsum.photos/seed/p3/600/400'},
+      {id: 'p4', title: 'Portable Charger', price: 499, img: 'https://picsum.photos/seed/p4/600/400'}
+    ];
+
+    function getCart(){
+      return JSON.parse(localStorage.getItem('mini_cart')||'[]');
+    }
+    function saveCart(cart){
+      localStorage.setItem('mini_cart', JSON.stringify(cart));
+      updateCartCount();
+    }
+    function updateCartCount(){
+      const cart = getCart();
+      const count = cart.reduce((s,i)=>s+i.qty,0);
+      document.getElementById('cart-count').textContent = count;
+    }
+
+    function addToCart(id){
+      const product = PRODUCTS.find(p=>p.id===id);
+      if(!product) return;
+      const cart = getCart();
+      const existing = cart.find(i=>i.id===id);
+      if(existing) existing.qty++;
+      else cart.push({id:product.id,title:product.title,price:product.price,qty:1});
+      saveCart(cart);
+      alert(product.title + ' added to cart');
+    }
+
+    function renderProducts(){
+      const root = document.getElementById('products');
+      root.innerHTML = '';
+      PRODUCTS.forEach(p=>{
+        const div = document.createElement('div'); div.className='card';
+        div.innerHTML = `
+          <img src="${p.img}" alt="${p.title}"/>
+          <h3>${p.title}</h3>
+          <div class="price">₹${p.price}</div>
+          <p style="margin:8px 0;color:var(--muted);font-size:14px">A short description of ${p.title}.</p>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button onclick="addToCart('${p.id}')">Add to cart</button>
+            <a href="cart.html" style="margin-left:auto;text-decoration:none;color:var(--accent)">Go to cart</a>
+          </div>`;
+        root.appendChild(div);
+      });
+    }
+
+    // initial render
+    renderProducts();
+    updateCartCount();
+  </script>
+</body>
+</html>
+
+
+
+<!-- FILE: cart.html -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Shop — Cart</title>
+  <style>
+    body{font-family:system-ui,Segoe UI,Roboto,Arial;margin:0;color:#111}
+    header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #eee}
+    .container{max-width:900px;margin:24px auto;padding:0 16px}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px;border-bottom:1px solid #eee;text-align:left}
+    .muted{color:#666}
+    .actions button{padding:6px 10px;border-radius:8px;border:none;cursor:pointer}
+    .qty{width:54px}
+    .empty{padding:36px;text-align:center;color:#666}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">MiniShop</div>
+    <nav>
+      <a href="home.html">Home</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <h1>Your cart</h1>
+    <div id="cart-root"></div>
+  </main>
+
+  <script>
+    function getCart(){return JSON.parse(localStorage.getItem('mini_cart')||'[]');}
+    function saveCart(cart){localStorage.setItem('mini_cart', JSON.stringify(cart)); renderCart();}
+
+    function changeQty(id, delta){
+      const cart = getCart();
+      const item = cart.find(i=>i.id===id);
+      if(!item) return;
+      item.qty = Math.max(1, item.qty + delta);
+      saveCart(cart);
+    }
+    function removeItem(id){
+      let cart = getCart();
+      cart = cart.filter(i=>i.id!==id);
+      saveCart(cart);
+    }
+    function clearCart(){if(confirm('Clear cart?')){localStorage.removeItem('mini_cart');renderCart();}}
+
+    function formatINR(n){return '₹'+n.toLocaleString('en-IN');}
+
+    function renderCart(){
+      const root = document.getElementById('cart-root');
+      const cart = getCart();
+      if(cart.length===0){root.innerHTML = '<div class="empty">Your cart is empty. <a href="home.html">Shop now</a></div>'; return}
+
+      let html = '<table><thead><tr><th>Product</th><th>Price</th><th>Qty</th><th>Subtotal</th><th></th></tr></thead><tbody>';
+      let total = 0;
+      cart.forEach(item=>{
+        const sub = item.price * item.qty; total += sub;
+        html += `<tr>
+          <td>${item.title}</td>
+          <td>${formatINR(item.price)}</td>
+          <td><div style="display:flex;gap:6px;align-items:center"><button onclick="changeQty('${item.id}',-1)">-</button><input class="qty" value="${item.qty}" disabled/><button onclick="changeQty('${item.id}',1)">+</button></div></td>
+          <td>${formatINR(sub)}</td>
+          <td><button onclick="removeItem('${item.id}')">Remove</button></td>
+        </tr>`;
+      });
+      html += `</tbody></table>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px">
+          <div class="muted">Tip: quantities persist in your browser.</div>
+          <div>
+            <strong>Total: ${formatINR(total)}</strong>
+            <button style="margin-left:12px" onclick="checkout()">Checkout</button>
+            <button style="margin-left:8px;background:#eee;color:#333" onclick="clearCart()">Clear</button>
+          </div>
+        </div>`;
+      root.innerHTML = html;
+    }
+
+    function checkout(){
+      const cart = getCart();
+      if(cart.length===0){alert('Cart is empty'); return}
+      // lightweight demo: pretend to checkout
+      alert('Thanks! Order placed for ' + cart.length + ' item(s).');
+      localStorage.removeItem('mini_cart'); renderCart();
+    }
+
+    renderCart();
+  </script>
+</body>
+</html>
+
+
+
+<!-- FILE: contact.html -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Shop — Contact</title>
+  <style>
+    body{font-family:system-ui,Segoe UI,Roboto,Arial;margin:0;color:#111}
+    header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #eee}
+    .container{max-width:700px;margin:28px auto;padding:0 16px}
+    form{display:grid;gap:12px}
+    input,textarea{padding:10px;border:1px solid #ddd;border-radius:8px;font-size:14px;width:100%}
+    button{background:#0b72ff;color:#fff;padding:10px 14px;border:none;border-radius:8px;cursor:pointer}
+    .note{color:#666;font-size:13px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">MiniShop</div>
+    <nav>
+      <a href="home.html">Home</a>
+      <a href="cart.html">Cart</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <h1>Contact us</h1>
+    <p class="note">Have a question? Fill the form and we'll reply to the email you provide (demo only).</p>
+
+    <form id="contact-form">
+      <input name="name" placeholder="Your name" required />
+      <input name="email" type="email" placeholder="Your email" required />
+      <input name="subject" placeholder="Subject" />
+      <textarea name="message" rows="6" placeholder="Message" required></textarea>
+      <div style="display:flex;gap:10px;align-items:center">
+        <button type="submit">Send message</button>
+        <span id="status" class="note"></span>
+      </div>
+    </form>
+  </main>
+
+  <script>
+    document.getElementById('contact-form').addEventListener('submit', function(e){
+      e.preventDefault();
+      const data = new FormData(e.target);
+      const payload = Object.fromEntries(data.entries());
+      // demo behavior: store message locally and show success
+      const messages = JSON.parse(localStorage.getItem('mini_messages')||'[]');
+      messages.push(Object.assign({date: new Date().toISOString()}, payload));
+      localStorage.setItem('mini_messages', JSON.stringify(messages));
+      document.getElementById('status').textContent = 'Message saved (demo)';
+      e.target.reset();
+    });
+  </script>
+</body>
+</html>
